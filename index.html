@@ -236,8 +236,10 @@ function drawPlayerIcon(x, y, size, alpha=1, rot=0) {
     ctx.globalAlpha = alpha;
     ctx.translate(Math.round(x), Math.round(y));
     if (rot) ctx.rotate(rot);
+    // um pouco menor, no mesmo tamanho da textura da abelha (totem)
+    const s = size * 0.88;
     const r = IMG.moon.width / IMG.moon.height;
-    ctx.drawImage(IMG.moon, -(size*r)/2, -size/2, size*r, size);
+    ctx.drawImage(IMG.moon, -(s*r)/2, -s/2, s*r, s);
     ctx.restore();
   } else {
     drawTotemIcon(x, y, size, alpha, rot);
