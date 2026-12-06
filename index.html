@@ -980,7 +980,16 @@ function drawModeConfirm() {
   drawButton(bx, py + 142, bw, 46, '▶ CONTINUAR ASSIM', () => {
     settings.hard = !settings.hard;
     saveSettings();
-    score = 0; combo = 0; comboTimer = 0; // limpa os pontos
+    // troca de modo: zera pontos, volta o tempo, recoloca a abelha no início e enche as vidas
+    score = 0; combo = 0; comboTimer = 0;
+    lives = 3;
+    timeLeft = GAME_TIME; timeAcc = 0;
+    items = []; // limpa os itens que já estão caindo
+    if (bee) {
+      bee.x = W/2; bee.y = H*0.75;
+      bee.vx = 0; bee.vy = 0; bee.tilt = 0;
+      bee.frame = 0; bee.frameT = 0;
+    }
     modeConfirm = false;
     sfx.click();
   });
