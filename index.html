@@ -368,6 +368,12 @@ function intersects(item) {
 }
 
 // ---------- Fluxo ----------
+// botão do GitHub: aparece só no menu inicial (na gameplay atrapalha)
+function syncGhLink() {
+  const gh = document.getElementById('gh-link');
+  if (gh) gh.style.display = (state === STATE.MENU) ? 'flex' : 'none';
+}
+
 function startGame() {
   GAME_TIME = settings.time;
   score = 0; timeLeft = GAME_TIME; lives = 3;
@@ -379,12 +385,14 @@ function startGame() {
   shake = 0; flash = 0;
   paused = false; settingsOpen = false;
   state = STATE.PLAY;
+  syncGhLink();
   sfx.start();
 }
 
 function endGame() {
   state = STATE.OVER;
   paused = false; settingsOpen = false;
+  syncGhLink();
   if (score > highScore) {
     highScore = score;
     try { localStorage.setItem('abelhaSkullHigh', highScore); } catch (e) {}
@@ -395,6 +403,7 @@ function endGame() {
 function quitToMenu() {
   state = STATE.MENU;
   paused = false; settingsOpen = false;
+  syncGhLink();
 }
 
 // ---------- Update ----------
