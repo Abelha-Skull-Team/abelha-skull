@@ -6,16 +6,16 @@
 
 <p align="center">
   Jogo HTML5 de esquiva e coleta de mel, com as texturas do resource pack Abelha Skull.<br>
-  <a href="https://moonskulleu.github.io/abelha-skull/"><b>▶ Jogar agora</b></a>
+  <a href="https://abelha-skull-team.github.io/abelha-skull/"><b>▶ Jogar agora</b></a>
   ·
-  <a href="https://github.com/MoonSkulleu/abelha-skull/releases/tag/1.0.0"><b>🤖 Baixar no Android (APK)</b></a>
+  <a href="https://github.com/Abelha-Skull-Team/abelha-skull/releases/tag/1.0.0"><b>🤖 Baixar no Android (APK)</b></a>
   ·
   <a href="https://www.youtube.com/@MoonSkull_tutoriais"><b>📺 Canal</b></a>
   ·
   <a href="https://linktr.ee/Moonskull_tutoriais"><b>🔗 Linktree</b></a>
 </p>
 
-> 🤖 **Disponível para Android!** Baixe o APK universal na página de [**Releases 1.0.0**](https://github.com/MoonSkulleu/abelha-skull/releases/tag/1.0.0) — funciona em qualquer aparelho (ARM 32/64), com o jogo 100% offline e ícone do Abelha Skull.
+> 🤖 **Disponível para Android!** Baixe o APK universal na página de [**Releases 1.0.0**](https://github.com/Abelha-Skull-Team/abelha-skull/releases/tag/1.0.0) — funciona em qualquer aparelho (ARM 32/64), com o jogo 100% offline e ícone do Abelha Skull.
 
 ---
 
@@ -55,13 +55,13 @@
 
 HTML5 Canvas + JavaScript puro, sem dependências. 🎵 Sons gerados com WebAudio.
 
-Hospedado no **GitHub Pages** → <https://moonskulleu.github.io/abelha-skull/>
+Hospedado no **GitHub Pages** → <https://abelha-skull-team.github.io/abelha-skull/>
 
 ## 📱 Download para Android
 
 Baixe o APK **1.0.0** (universal, ARM 32/64, offline):
 
-👉 <a href="https://github.com/MoonSkulleu/abelha-skull/releases/tag/1.0.0"><b>Baixar abelha-skull-1.0.0.apk</b></a>
+👉 <a href="https://github.com/Abelha-Skull-Team/abelha-skull/releases/tag/1.0.0"><b>Baixar abelha-skull-1.0.0.apk</b></a>
 
 - Instale o arquivo `.apk` no seu celular (ativando "fontes desconhecidas" se necessário)
 - Mesmo jogo da versão web, com ícone oficial do Abelha Skull
