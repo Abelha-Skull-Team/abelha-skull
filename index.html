@@ -123,7 +123,7 @@ const DIFFS = {
   normal:  { label: 'NORMAL',  speed: 0.55, skull: 0.16, spawn: 1.00 },
   dificil: { label: 'DIFÍCIL', speed: 0.85, skull: 0.26, spawn: 0.82 },
 };
-const TIME_OPTS = [45, 60, 90];
+const TIME_OPTS = [45, 60, 90, 'inf']; // 'inf' = tempo infinito (só acaba ao morrer)
 let settings = { sound: true, difficulty: 'normal', time: 60, hard: false };
 try {
   const s = JSON.parse(localStorage.getItem('abelhaSkullSettings') || 'null');
@@ -132,6 +132,9 @@ try {
 // normaliza: só FÁCIL/NORMAL; no fácil o modo difícil nunca fica ligado
 if (settings.difficulty !== 'facil' && settings.difficulty !== 'normal') settings.difficulty = 'normal';
 if (settings.difficulty === 'facil') settings.hard = false;
+if (TIME_OPTS.indexOf(settings.time) < 0) settings.time = 60; // tempo inválido → 60s
+// rótulo do tempo nas telas: 45s, 60s, 90s ou ∞
+function timeLabel(t) { return t === 'inf' ? '∞' : t + 's'; }
 function saveSettings() {
   try { localStorage.setItem('abelhaSkullSettings', JSON.stringify(settings)); } catch (e) {}
 }
@@ -177,7 +180,7 @@ let settingsFrom = 'menu';     // 'menu' | 'pause'
 let modeConfirm = false;       // aviso de troca de modo na pausa (limpa pontos)
 
 let GAME_TIME = 60;
-let score, timeLeft, lives, combo, comboTimer, spawnTimer, prog;
+let score, timeLeft, lives, combo, comboTimer, spawnTimer, prog, elapsed;
 let spawnCount = 0; // conta itens caídos p/ soltar o totem de vida a cada 10
 let items = [], particles = [], pops = [], clouds = [], floatCombs = [];
 let bee = null, shake = 0, flash = 0, timeAcc = 0;
@@ -375,9 +378,9 @@ function syncGhLink() {
 }
 
 function startGame() {
-  GAME_TIME = settings.time;
+  GAME_TIME = settings.time === 'inf' ? Infinity : settings.time;
   score = 0; timeLeft = GAME_TIME; lives = 3;
-  combo = 0; comboTimer = 0; spawnTimer = 0.5; prog = 0;
+  combo = 0; comboTimer = 0; spawnTimer = 0.5; prog = 0; elapsed = 0;
   spawnCount = 0;
   items = []; particles = []; pops = [];
   timeAcc = 0;
@@ -423,15 +426,20 @@ function update(dt) {
 
   if (state !== STATE.PLAY || paused || settingsOpen) return;
 
-  // tempo
-  timeAcc += dt;
-  if (timeAcc >= 1) {
-    timeAcc -= 1;
-    timeLeft--;
-    if (timeLeft <= 10 && timeLeft > 0) sfx.tick();
-    if (timeLeft <= 0) { timeLeft = 0; endGame(); return; }
+  // tempo (no infinito não corre: a partida só acaba quando zera as vidas)
+  if (GAME_TIME === Infinity) {
+    elapsed += dt;
+    prog = Math.min(1, elapsed / 90); // dificuldade cresce e trava no máximo após 90s
+  } else {
+    timeAcc += dt;
+    if (timeAcc >= 1) {
+      timeAcc -= 1;
+      timeLeft--;
+      if (timeLeft <= 10 && timeLeft > 0) sfx.tick();
+      if (timeLeft <= 0) { timeLeft = 0; endGame(); return; }
+    }
+    prog = (GAME_TIME - timeLeft) / GAME_TIME;
   }
-  prog = (GAME_TIME - timeLeft) / GAME_TIME;
 
   // abelha: apenas setinhas / WASD no PC, arrastar o dedo no celular
   // modo difícil mantém a velocidade original; no normal voa um pouco mais rápido
@@ -734,7 +742,7 @@ function hud() {
   ctx.fillStyle = timeLeft <= 10 ? '#ff7b7b' : '#fff';
   ctx.font = `bold ${small?19:28}px "Courier New", monospace`;
   ctx.textAlign = 'center';
-  ctx.fillText('⏱ ' + timeLeft + 's', W/2, small?24:22);
+  ctx.fillText(GAME_TIME === Infinity ? '⏱ ∞' : '⏱ ' + timeLeft + 's', W/2, small?24:22);
   ctx.textAlign = 'left';
 
   // botão de pausa (funciona com toque no celular)
@@ -867,7 +875,9 @@ function drawMenu(t) {
   fitFont(itemLine, bw - 30, 17);
   ctx.fillText(itemLine, W/2, by + 40);
   ctx.fillStyle = '#ffe27a';
-  const tipLine = `⏱ ${settings.time}s — monte COMBOS! ${IS_TOUCH ? '' : '| ESC pausa'}`;
+  const tipLine = settings.time === 'inf'
+    ? `⏱ TEMPO INFINITO — só a morte acaba! ${IS_TOUCH ? '' : '| ESC pausa'}`
+    : `⏱ ${settings.time}s — monte COMBOS! ${IS_TOUCH ? '' : '| ESC pausa'}`;
   fitFont(tipLine, bw - 30, 16);
   ctx.fillText(tipLine, W/2, by + 66);
   ctx.textAlign = 'left';
@@ -922,7 +932,7 @@ function drawOver(t) {
   const diffLabel = DIFFS[settings.difficulty].label;
   ctx.font = 'bold 17px "Courier New", monospace';
   ctx.fillStyle = settings.hard ? '#c084fc' : '#9be8ff';
-  ctx.fillText(`MODO: ${modeLabel}  •  ${diffLabel}  •  ⏱ ${settings.time}s`, W/2, H*0.585);
+  ctx.fillText(`MODO: ${modeLabel}  •  ${diffLabel}  •  ⏱ ${timeLabel(settings.time)}`, W/2, H*0.585);
   ctx.textAlign = 'left';
 
   const bw = Math.min(420, W - 40);
@@ -1028,7 +1038,7 @@ function drawModeConfirm() {
     // troca de modo: zera pontos, volta o tempo, recoloca a abelha no início e enche as vidas
     score = 0; combo = 0; comboTimer = 0;
     lives = 3;
-    timeLeft = GAME_TIME; timeAcc = 0;
+    timeLeft = GAME_TIME; timeAcc = 0; elapsed = 0; prog = 0;
     items = []; // limpa os itens que já estão caindo
     if (bee) {
       bee.x = W/2; bee.y = H*0.75;
@@ -1055,7 +1065,7 @@ function drawSettings() {
     rows.push(
       { label: 'DIFICULDADE', value: DIFFS[settings.difficulty].label,
         dec: () => cycleDiff(-1), inc: () => cycleDiff(1) },
-      { label: 'TEMPO DE JOGO', value: settings.time + 's',
+      { label: 'TEMPO DE JOGO', value: timeLabel(settings.time),
         dec: () => cycleTime(-1), inc: () => cycleTime(1) },
     );
   }

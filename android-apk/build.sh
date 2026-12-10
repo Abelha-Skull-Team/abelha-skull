@@ -16,8 +16,8 @@ ECJ="$HOME/.cache/abelha-skull-build/ecj.jar"
 OUT="$APK/build"
 DIST="$APK/dist"
 
-VER_NAME="1.0.0"
-VER_CODE=1
+VER_NAME="1.1.0"
+VER_CODE=2
 APK_NAME="abelha-skull-${VER_NAME}.apk"
 
 echo "== Abelha Skull APK v$VER_NAME =="
