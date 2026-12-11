@@ -16,8 +16,8 @@ ECJ="$HOME/.cache/abelha-skull-build/ecj.jar"
 OUT="$APK/build"
 DIST="$APK/dist"
 
-VER_NAME="1.1.0"
-VER_CODE=2
+VER_NAME="1.2.0"
+VER_CODE=3
 APK_NAME="abelha-skull-${VER_NAME}.apk"
 
 echo "== Abelha Skull APK v$VER_NAME =="
@@ -34,12 +34,12 @@ rm -rf "$OUT"
 mkdir -p "$OUT" "$DIST"
 
 # ---- 1. compila Java -> .class ----
-echo "[1/7] Compilando MainActivity.java..."
+echo "[1/7] Compilando Java (MainActivity + ApkFileProvider)..."
 java -jar "$ECJ" \
-  -source 17 -target 17 \
+  -source 8 -target 8 \
   -classpath "$AJAR" \
   -d "$OUT/classes" \
-  "$APK/src/com/moonskull/abelhaskull/MainActivity.java"
+  "$APK/src/com/moonskull/abelhaskull/"*.java
 
 # ---- 2. .class -> classes.dex ----
 echo "[2/7] Gerando classes.dex..."

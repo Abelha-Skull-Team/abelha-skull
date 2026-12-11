@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.moonskull.abelhaskull"
-    android:versionCode="2"
-    android:versionName="1.1.0"
+    android:versionCode="3"
+    android:versionName="1.2.0"
     android:installLocation="auto">
 
     <!-- Jogo roda 100% offline (assets embutidos), mas mantém internet
-         disponível para links externos (canal, linktree) -->
+         disponível para links externos (canal, linktree) e para checar
+         se há atualização nova no GitHub -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Permite instalar a atualização baixada pelo próprio app -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Suporte a todas as densidades de tela -->
     <supports-screens
@@ -36,6 +40,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Serve o APK baixado (update.apk) para o instalador do sistema -->
+        <provider
+            android:name="com.moonskull.abelhaskull.ApkFileProvider"
+            android:authorities="com.moonskull.abelhaskull.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

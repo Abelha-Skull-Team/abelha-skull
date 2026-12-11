@@ -38,7 +38,7 @@
 - **Celular:** arraste o dedo na tela
 - Pegue **favos de mel** (25 pts) e **garrafas de mel douradas** (50 pts)
 - Desvie dos **blocos de mel e caveiras** — caveira dá dano!
-- A cada 10 itens aparece um **tótem**: +1 vida (ou +100 pts se já estiver com tudo)
+- A cada 10 itens aparece um **tótem**: +1 vida (ou +100 pts se já estiver com tudo) — **no modo difícil não há totem**, dano é permanente!
 - Pause com **ESC** ou o botão **⏸**
 - **TEMPO:** 45s, 60s, 90s ou **∞ (infinito)** — no infinito a partida só acaba quando você morre (zera as 3 vidas)
 

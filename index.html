@@ -311,7 +311,8 @@ function spawnItem() {
   let type;
   spawnCount++;
   // a cada 10 itens que caem, cai um TOTEM que cura 1 vida
-  if (spawnCount % 10 === 0) type = 'heal';
+  // (NO MODO DIFÍCIL não há totem: dano é permanente!)
+  if (spawnCount % 10 === 0 && !settings.hard) type = 'heal';
   else if (settings.hard) {
     // modo difícil: mais coisas ruins, menos boas
     if (r < 0.30) type = 'skull';
