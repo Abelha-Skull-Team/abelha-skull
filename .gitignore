@@ -1,0 +1,10 @@
+# Artefatos de build do APK (gerados pelo android-apk/build.sh)
+android-apk/build/
+android-apk/dist/
+android-apk/assets/
+android-apk/*.keystore
+android-apk/**/*.idsig
+
+# Sistema
+.DS_Store
+*.log
