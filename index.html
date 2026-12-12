@@ -527,7 +527,8 @@ function update(dt) {
         hurtPlayer(it.x, it.y, 'CUIDADO!');
       } else {
         combo++; comboTimer = 2;
-        const mult = 1 + Math.min(5, Math.floor(combo/5));
+        // multiplicador sobe de 5 em 5 combo e vai até x10 (combo 45+)
+        const mult = 1 + Math.min(9, Math.floor(combo/5));
         let pts, cols, label;
         if (it.type === 'honey') {
           pts = 50; cols = ['#fff2a8','#ffd94a','#ffffff'];
@@ -758,7 +759,7 @@ function hud() {
 
   // combo
   if (combo >= 3) {
-    const mult = 1 + Math.min(5, Math.floor(combo/5));
+    const mult = 1 + Math.min(9, Math.floor(combo/5));
     ctx.textAlign = 'center';
     ctx.font = `bold ${small?20:30}px "Courier New", monospace`;
     ctx.fillStyle = '#000';
