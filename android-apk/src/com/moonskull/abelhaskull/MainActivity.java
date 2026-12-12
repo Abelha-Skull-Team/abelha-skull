@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
 
     private static final String RELEASES_API =
             "https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest";
+    private static final String RELEASES_PAGE =
+            "https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest";
 
     private WebView webView;
     private boolean installAfterSettings = false; // volta das configurações de instalação
@@ -189,6 +191,16 @@ public class MainActivity extends Activity {
                     in.close();
                     conn.disconnect();
 
+                    // o download tem que ser um APK de verdade (zip), não uma página de erro
+                    java.io.RandomAccessFile raf = new java.io.RandomAccessFile(out, "r");
+                    byte[] head = new byte[2];
+                    raf.readFully(head);
+                    raf.close();
+                    if (head[0] != 'P' || head[1] != 'K' || out.length() < 50000) {
+                        out.delete();
+                        throw new Exception("download invalido");
+                    }
+
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -228,17 +240,55 @@ public class MainActivity extends Activity {
         startInstall(apk);
     }
 
+    /** MIME que o instalador do sistema reconhece. */
+    private static final String APK_MIME = "application/vnd.android.package-archive";
+
+    /**
+     * Abre o instalador do sistema com o APK baixado.
+     * Tenta o intent genérico, depois os instaladores conhecidos e, em último
+     * caso, abre a página da release no navegador.
+     */
     private void startInstall(File apk) {
+        Uri uri = ApkFileProvider.uriFor(apk);
+
+        // 1) intent genérico (como o Android recomenda pra APK)
         try {
             Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(ApkFileProvider.uriFor(apk),
-                    "application/vnd.android.package.apk");
+            i.setDataAndType(uri, APK_MIME);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-        } catch (Exception e) {
-            Toast.makeText(this, "Não foi possível abrir o instalador.",
-                    Toast.LENGTH_LONG).show();
+            return;
+        } catch (Exception ignored) {
+        }
+
+        // 2) alguns aparelhos só respondem se o instalador for nomeado
+        String[] installers = {
+                "com.google.android.packageinstaller",
+                "com.android.packageinstaller",
+                "com.miui.packageinstaller",
+                "com.samsung.android.packageinstaller"
+        };
+        for (String pkg : installers) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, APK_MIME);
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+
+        // 3) último recurso: deixa o jogador baixar pela página da release
+        Toast.makeText(this,
+                "Não abriu o instalador. Abrindo a página do download...",
+                Toast.LENGTH_LONG).show();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse(RELEASES_PAGE)));
+        } catch (Exception ignored) {
         }
     }
 

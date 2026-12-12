@@ -43,7 +43,7 @@ public class ApkFileProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return "application/vnd.android.package.apk";
+        return "application/vnd.android.package-archive";
     }
 
     @Override
