@@ -1041,6 +1041,7 @@ function drawModeConfirm() {
     score = 0; combo = 0; comboTimer = 0;
     lives = 3;
     timeLeft = GAME_TIME; timeAcc = 0; elapsed = 0; prog = 0;
+    spawnCount = 0; spawnTimer = 0.5; // zera a contagem: o totem só cai de novo no 10º item
     items = []; // limpa os itens que já estão caindo
     if (bee) {
       bee.x = W/2; bee.y = H*0.75;
