@@ -71,6 +71,20 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // links externos (GitHub, release etc.) abrem no NAVEGADOR do aparelho
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                        return true;
+                    } catch (Exception e) {
+                        return false; // sem navegador: deixa a própria WebView abrir
+                    }
+                }
+                return false; // file:///android_asset continua dentro do app
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 // informa a versão ao jogo e entrega um aviso pendente (se houver)
