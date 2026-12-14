@@ -13,6 +13,8 @@
   <a href="https://www.youtube.com/@MoonSkull_tutoriais"><b>📺 Canal</b></a>
   ·
   <a href="https://linktr.ee/Moonskull_tutoriais"><b>🔗 Linktree</b></a>
+  ·
+  <a href="https://discord.com/invite/PvexJcs33Y"><b>💬 Discord</b></a>
 </p>
 
 > 🤖 **Disponível para Android!** Baixe o APK universal na página de [**Releases**](https://github.com/Abelha-Skull-Team/abelha-skull/releases) — funciona em qualquer aparelho (ARM 32/64), com o jogo 100% offline e ícone do Abelha Skull.
