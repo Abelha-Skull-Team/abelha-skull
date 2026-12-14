@@ -60,12 +60,13 @@ Hospedado no **GitHub Pages** → <https://abelha-skull-team.github.io/abelha-sk
 
 ## 📱 Download para Android
 
-Baixe o APK **1.0.0** (universal, ARM 32/64, offline):
+Baixe o APK (universal, ARM 32/64, offline):
 
 👉 <a href="https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest"><b>Baixar a última versão do APK</b></a>
 
 - Instale o arquivo `.apk` no seu celular (ativando "fontes desconhecidas" se necessário)
 - Mesmo jogo da versão web, com ícone oficial do Abelha Skull
+- **Atualizações dentro do jogo**: um aviso aparece na tela quando sai versão nova, e o botão **🔍 CHECAR ATUALIZAÇÕES** nas configurações procura por atualizações (a versão instalada fica visível lá também)
 
 ## 🤖 Feito com OpenCode
 

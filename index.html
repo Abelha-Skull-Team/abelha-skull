@@ -179,6 +179,15 @@ let settingsOpen = false;
 let settingsFrom = 'menu';     // 'menu' | 'pause'
 let modeConfirm = false;       // aviso de troca de modo na pausa (limpa pontos)
 
+// ---- atualizações: aviso desenhado DENTRO do jogo (não usa popup do Android) ----
+const GAME_VERSION = '1.2.4';
+const RELEASES_API = 'https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest';
+const RELEASES_PAGE = 'https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest';
+let updateDialog = null;       // {latest, url} — aviso de nova versão
+let updateMsg = null;          // mensagem temporária (checagem manual)
+let updateMsgUntil = 0;
+let updateChecking = false;
+
 let GAME_TIME = 60;
 let score, timeLeft, lives, combo, comboTimer, spawnTimer, prog, elapsed;
 let spawnCount = 0; // conta itens caídos p/ soltar o totem de vida a cada 10
@@ -193,6 +202,7 @@ let selIdx = 0;
 let lastScreen = '';
 
 function currentScreen() {
+  if (updateDialog) return 'update';
   if (settingsOpen) return 'settings';
   if (state === STATE.MENU) return 'menu';
   if (state === STATE.OVER) return 'over';
@@ -1072,7 +1082,7 @@ function drawSettings() {
         dec: () => cycleTime(-1), inc: () => cycleTime(1) },
     );
   }
-  const ph = fromMenu ? 360 : 236;
+  const ph = fromMenu ? 414 : 290;
   const px = W/2 - pw/2, py = H/2 - ph/2;
   ctx.fillStyle = 'rgba(20,12,30,0.97)';
   ctx.fillRect(px, py, pw, ph);
@@ -1137,7 +1147,18 @@ function drawSettings() {
     y += 66;
   });
 
-  drawButton(rx, y + 6, rw, 46, '← VOLTAR', () => closeSettings());
+  drawButton(rx, y + 6, rw, 46,
+    updateChecking ? '⏳ VERIFICANDO...' : '🔍 CHECAR ATUALIZAÇÕES',
+    () => { sfx.click(); checkUpdates(true); },
+    { disabled: updateChecking });
+  drawButton(rx, y + 58, rw, 46, '← VOLTAR', () => closeSettings());
+
+  // versão instalada
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillText('ABELHA SKULL  v' + currentVersionLabel(), W/2, py + ph - 12);
+  ctx.textAlign = 'left';
 }
 
 function cycleDiff(dir) {
@@ -1156,6 +1177,160 @@ function cycleTime(dir) {
   i = (i + dir + TIME_OPTS.length) % TIME_OPTS.length;
   settings.time = TIME_OPTS[i];
   saveSettings(); sfx.move();
+}
+
+// ---------- Atualizações (aviso dentro do próprio jogo) ----------
+function isNewerVersion(a, b) {
+  try {
+    const pa = String(a).replace(/^v/, '').split('.');
+    const pb = String(b).replace(/^v/, '').split('.');
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = parseInt(pa[i] || '0', 10) || 0;
+      const y = parseInt(pb[i] || '0', 10) || 0;
+      if (x !== y) return x > y;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function currentVersionLabel() {
+  return window.__APP_VERSION || GAME_VERSION;
+}
+
+function showUpdateDialog(latest, url) {
+  if (!latest || !url) return;
+  updateDialog = { latest: latest, url: url };
+}
+
+function notifyUpdate(msg) {
+  updateMsg = msg;
+  updateMsgUntil = performance.now() + 5000;
+}
+
+// resposta vinda do app Android (ponte AbelhaUpdater)
+function parseUpdatePayload(raw) {
+  try {
+    const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!j) throw new Error('vazio');
+    if (j.status === 'update') {
+      showUpdateDialog(j.latest, j.url);
+      notifyUpdate('Nova versão disponível: ' + j.latest);
+    } else if (j.status === 'ok') {
+      notifyUpdate('Você já está na versão mais nova (' + (j.version || currentVersionLabel()) + ')');
+    } else {
+      notifyUpdate('Não foi possível verificar agora.');
+    }
+  } catch (e) {
+    notifyUpdate('Não foi possível verificar agora.');
+  }
+}
+
+/** Procura atualização. No APK quem faz é o app; no site, a própria página. */
+async function checkUpdates(manual) {
+  if (updateChecking) return;
+
+  if (window.AbelhaUpdater && window.AbelhaUpdater.check) {
+    updateChecking = true;
+    try {
+      window.AbelhaUpdater.check();
+      // segurança: libera o botão se o app não responder
+      setTimeout(() => { updateChecking = false; }, 8000);
+      return;
+    } catch (e) {
+      updateChecking = false;
+    }
+  }
+
+  updateChecking = true;
+  try {
+    const r = await fetch(RELEASES_API, { headers: { 'Accept': 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const latest = String(j.tag_name || '').trim().replace(/^v/, '');
+    const assets = j.assets || [];
+    let apk = '';
+    for (const a of assets) {
+      if (String(a.name || '').endsWith('.apk')) { apk = a.browser_download_url || ''; break; }
+    }
+    if (latest && isNewerVersion(latest, currentVersionLabel())) {
+      showUpdateDialog(latest, apk);
+      if (manual) notifyUpdate('Nova versão disponível: ' + latest);
+    } else if (manual) {
+      notifyUpdate('Você já está na versão mais nova (' + currentVersionLabel() + ')');
+    }
+  } catch (e) {
+    if (manual) notifyUpdate('Não foi possível verificar agora.');
+  } finally {
+    updateChecking = false;
+  }
+}
+
+function doUpdate() {
+  const d = updateDialog;
+  if (!d) return;
+  sfx.click();
+  if (window.AbelhaUpdater && window.AbelhaUpdater.install) {
+    try { window.AbelhaUpdater.install(d.url); return; } catch (e) {}
+  }
+  // no site: abre a página da release
+  window.open(RELEASES_PAGE, '_blank');
+}
+
+// chamados pelo app Android (ponte JS)
+window.__onUpdateAvailable = function (latest, url) { showUpdateDialog(latest, url); };
+window.__onUpdateCheck = function (raw) { updateChecking = false; parseUpdatePayload(raw); };
+
+/** Aviso de atualização (modal por cima de tudo). */
+function drawUpdateDialog() {
+  menuBtns.length = 0; // o teclado só navega nos botões do aviso
+  dim(0.74);
+  const pw = Math.min(470, W - 30), ph = 268;
+  const px = W/2 - pw/2, py = H/2 - ph/2;
+  ctx.fillStyle = 'rgba(16,26,20,0.98)';
+  ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#7dff9b'; ctx.lineWidth = 4;
+  ctx.strokeRect(px, py, pw, ph);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#7dff9b';
+  ctx.font = 'bold 25px "Courier New", monospace';
+  fitFont('⬆ NOVA ATUALIZAÇÃO', pw - 30, 25);
+  ctx.fillText('⬆ NOVA ATUALIZAÇÃO', W/2, py + 34);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 17px "Courier New", monospace';
+  fitFont('Uma nova versão do Abelha Skull saiu!', pw - 40, 17);
+  ctx.fillText('Uma nova versão do Abelha Skull saiu!', W/2, py + 74);
+
+  ctx.fillStyle = '#ffe27a';
+  ctx.font = 'bold 19px "Courier New", monospace';
+  ctx.fillText('Nova versão: ' + updateDialog.latest, W/2, py + 106);
+  ctx.textAlign = 'left';
+
+  // bloqueia cliques que caiam fora dos botões
+  zones.push({ x: 0, y: 0, w: W, h: H, fn: () => {} });
+
+  const bw = pw - 60, bx = px + 30;
+  drawButton(bx, py + 128, bw, 48, '⬆ ATUALIZAR AGORA', () => doUpdate());
+  drawButton(bx, py + 188, bw, 48, '✖ DEIXAR PARA MAIS TARDE', () => { updateDialog = null; sfx.click(); });
+}
+
+/** Faixa com a mensagem da checagem manual (5 segundos). */
+function drawUpdateToast() {
+  if (!updateMsg || performance.now() > updateMsgUntil) { updateMsg = null; return; }
+  const w = Math.min(580, W - 30), h = 44;
+  const x = W/2 - w/2, y = 14;
+  ctx.fillStyle = 'rgba(10,22,16,0.96)';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#7dff9b'; ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#d7ffe4';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  fitFont(updateMsg, w - 24, 15);
+  ctx.fillText(updateMsg, W/2, y + h/2 + 1);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
 }
 
 // ---------- Render principal ----------
@@ -1206,6 +1381,10 @@ function render(t) {
   // configurações por cima de tudo
   if (settingsOpen) drawSettings();
 
+  // aviso de atualização e mensagens por cima de tudo
+  if (updateDialog) drawUpdateDialog();
+  drawUpdateToast();
+
   if (flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${flash*0.35})`;
     ctx.fillRect(0,0,W,H);
@@ -1228,6 +1407,7 @@ addEventListener('keydown', e => {
   const scr = currentScreen();
 
   if (e.key === 'Escape') {
+    if (updateDialog) { updateDialog = null; sfx.click(); return; }
     if (settingsOpen) { closeSettings(); return; }
     if (state === STATE.PLAY) { togglePause(); return; }
     return;
@@ -1251,7 +1431,7 @@ addEventListener('keydown', e => {
     return;
   }
 
-  if (scr === 'menu' || scr === 'over' || scr === 'pause') {
+  if (scr === 'menu' || scr === 'over' || scr === 'pause' || scr === 'update') {
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' ||
         e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       if (menuBtns.length) { selIdx = (selIdx - 1 + menuBtns.length) % menuBtns.length; sfx.move(); }
@@ -1340,6 +1520,9 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// procura atualização sozinho ao abrir (o app Android também avisa)
+setTimeout(() => { checkUpdates(false); }, 1500);
 
 })();
 </script>

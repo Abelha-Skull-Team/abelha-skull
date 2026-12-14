@@ -2,8 +2,6 @@ package com.moonskull.abelhaskull;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
@@ -13,6 +11,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -43,6 +42,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private boolean installAfterSettings = false; // volta das configurações de instalação
+    private String pendingLatest = null, pendingUrl = null; // aviso esperando a página carregar
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -69,8 +69,19 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setSupportZoom(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // informa a versão ao jogo e entrega um aviso pendente (se houver)
+                evalJs("window.__APP_VERSION='" + currentVersion() + "'");
+                sendPendingUpdate();
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
+
+        // ponte usada pelo jogo: checar e instalar atualização
+        webView.addJavascriptInterface(new Updater(), "AbelhaUpdater");
 
         // Fullscreen imersivo (esconde barra de navegação também)
         hideSystemUi();
@@ -89,54 +100,16 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ update
 
-    /** Consulta a última release no GitHub; se for mais nova, mostra o aviso. */
+    /** Checagem automática ao abrir: se houver versão nova, avisa o JOGO (dentro da WebView). */
     private void checkForUpdate() {
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    URL url = new URL(RELEASES_API);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "AbelhaSkull-Updater");
-                    conn.setRequestProperty("Accept", "application/vnd.github+json");
-
-                    InputStream in = conn.getInputStream();
-                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                    byte[] tmp = new byte[8192];
-                    int n;
-                    while ((n = in.read(tmp)) > 0) buf.write(tmp, 0, n);
-                    in.close();
-                    conn.disconnect();
-
-                    JSONObject json = new JSONObject(new String(buf.toByteArray(), "UTF-8"));
-                    String latest = json.optString("tag_name", "").trim();
-                    if (latest.startsWith("v")) latest = latest.substring(1);
-
-                    String apkUrl = null;
-                    JSONArray assets = json.optJSONArray("assets");
-                    if (assets != null) {
-                        for (int i = 0; i < assets.length(); i++) {
-                            JSONObject a = assets.getJSONObject(i);
-                            if (a.optString("name", "").endsWith(".apk")) {
-                                apkUrl = a.optString("browser_download_url", null);
-                                break;
-                            }
-                        }
-                    }
-
-                    if (latest.isEmpty() || apkUrl == null) return;
-                    if (!isNewer(latest, currentVersion())) return; // já está atualizado
-
-                    final String fLatest = latest;
-                    final String fUrl = apkUrl;
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            showUpdateDialog(fLatest, fUrl);
-                        }
-                    });
+                    String[] info = fetchLatestInfo();
+                    if (info == null) return;
+                    if (!isNewer(info[0], currentVersion())) return; // já atualizado
+                    notifyGameUpdate(info[0], info[1]);
                 } catch (Exception e) {
                     // sem internet / GitHub fora do ar: segue o jogo em silêncio
                 }
@@ -144,33 +117,117 @@ public class MainActivity extends Activity {
         }, "update-check").start();
     }
 
-    private void showUpdateDialog(final String latest, final String apkUrl) {
-        if (isFinishing()) return;
-        new AlertDialog.Builder(this)
-                .setTitle("Nova atualização disponível!")
-                .setMessage("Uma nova versão do Abelha Skull saiu!\n\n"
-                        + "Versão instalada: " + currentVersion() + "\n"
-                        + "Nova versão: " + latest + "\n\n"
-                        + "Deseja atualizar agora?")
-                .setCancelable(false)
-                .setPositiveButton("ATUALIZAR", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        downloadAndInstall(apkUrl);
+    /** Checagem pedida pelo botão "CHECAR ATUALIZAÇÕES" do jogo (sempre responde). */
+    private void checkFromGame() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String json;
+                try {
+                    String[] info = fetchLatestInfo();
+                    if (info == null) {
+                        json = "{\"status\":\"error\"}";
+                    } else if (isNewer(info[0], currentVersion())) {
+                        json = "{\"status\":\"update\",\"latest\":\"" + info[0]
+                                + "\",\"url\":\"" + info[1] + "\"}";
+                    } else {
+                        json = "{\"status\":\"ok\",\"version\":\"" + currentVersion() + "\"}";
                     }
-                })
-                .setNegativeButton("DEIXAR PARA MAIS TARDE", new DialogInterface.OnClickListener() {
+                } catch (Exception e) {
+                    json = "{\"status\":\"error\"}";
+                }
+                final String payload = json;
+                runOnUiThread(new Runnable() {
                     @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        // não grava nada: o aviso aparece de novo na próxima entrada
+                    public void run() {
+                        evalJs("window.__onUpdateCheck&&window.__onUpdateCheck(" + payload + ")");
                     }
-                })
-                .show();
+                });
+            }
+        }, "update-check-game").start();
+    }
+
+    /** Baixa as infos da última release: [0] versão, [1] URL do APK (null se não houver). */
+    private String[] fetchLatestInfo() throws Exception {
+        URL url = new URL(RELEASES_API);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(8000);
+        conn.setRequestProperty("User-Agent", "AbelhaSkull-Updater");
+        conn.setRequestProperty("Accept", "application/vnd.github+json");
+
+        InputStream in = conn.getInputStream();
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] tmp = new byte[8192];
+        int n;
+        while ((n = in.read(tmp)) > 0) buf.write(tmp, 0, n);
+        in.close();
+        conn.disconnect();
+
+        JSONObject json = new JSONObject(new String(buf.toByteArray(), "UTF-8"));
+        String latest = json.optString("tag_name", "").trim();
+        if (latest.startsWith("v")) latest = latest.substring(1);
+
+        String apkUrl = null;
+        JSONArray assets = json.optJSONArray("assets");
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject a = assets.getJSONObject(i);
+                if (a.optString("name", "").endsWith(".apk")) {
+                    apkUrl = a.optString("browser_download_url", null);
+                    break;
+                }
+            }
+        }
+
+        if (latest.isEmpty() || apkUrl == null) return null;
+        return new String[]{latest, apkUrl};
+    }
+
+    /** Guarda o aviso e tenta entregá-lo ao jogo (repete quando a página termina de carregar). */
+    private void notifyGameUpdate(String latest, String url) {
+        pendingLatest = latest;
+        pendingUrl = url;
+        sendPendingUpdate();
+    }
+
+    private void sendPendingUpdate() {
+        if (pendingLatest == null) return;
+        evalJs("window.__onUpdateAvailable&&window.__onUpdateAvailable('"
+                + pendingLatest + "','" + pendingUrl + "')");
+    }
+
+    private void evalJs(final String script) {
+        if (webView == null) return;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) webView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    /** Ponte exposta ao JavaScript do jogo como window.AbelhaUpdater. */
+    public class Updater {
+        @JavascriptInterface
+        public void check() {
+            checkFromGame();
+        }
+
+        @JavascriptInterface
+        public void install(String url) {
+            if (url != null && url.length() > 0) downloadAndInstall(url);
+        }
     }
 
     /** Baixa o APK da release para a pasta privada do app. */
     private void downloadAndInstall(final String apkUrl) {
-        Toast.makeText(this, "Baixando atualização...", Toast.LENGTH_SHORT).show();
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(MainActivity.this, "Baixando atualização...", Toast.LENGTH_SHORT).show();
+            }
+        });
         new Thread(new Runnable() {
             @Override
             public void run() {
