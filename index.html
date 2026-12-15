@@ -1153,11 +1153,13 @@ function drawSettings() {
     { disabled: updateChecking });
   drawButton(rx, y + 58, rw, 46, '← VOLTAR', () => closeSettings());
 
-  // versão instalada
+  // versão instalada (builds DEV aparecem como "1.2.5 DEV 1")
+  const verLabel = formatVersionLabel(currentVersionLabel());
+  const isDev = /^\d+\.\d+\.\d+\.\d+$/.test(String(currentVersionLabel()));
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.font = 'bold 12px "Courier New", monospace';
-  ctx.fillText('ABELHA SKULL  v' + currentVersionLabel(), W/2, py + ph - 12);
+  ctx.fillText('ABELHA SKULL' + (isDev ? ' DEV' : '') + '  v' + verLabel, W/2, py + ph - 12);
   ctx.textAlign = 'left';
 }
 
@@ -1197,6 +1199,12 @@ function currentVersionLabel() {
   return window.__APP_VERSION || GAME_VERSION;
 }
 
+/** "1.2.5.1" -> "1.2.5 DEV 1" (builds DEV); oficial fica "1.2.5". */
+function formatVersionLabel(v) {
+  const m = String(v).match(/^(\d+\.\d+\.\d+)\.(\d+)$/);
+  return m ? m[1] + ' DEV ' + m[2] : String(v);
+}
+
 function showUpdateDialog(latest, url) {
   if (!latest || !url) return;
   updateDialog = { latest: latest, url: url };
@@ -1214,9 +1222,9 @@ function parseUpdatePayload(raw) {
     if (!j) throw new Error('vazio');
     if (j.status === 'update') {
       showUpdateDialog(j.latest, j.url);
-      notifyUpdate('Nova versão disponível: ' + j.latest);
+      notifyUpdate('Nova versão disponível: ' + formatVersionLabel(j.latest));
     } else if (j.status === 'ok') {
-      notifyUpdate('Você já está na versão mais nova (' + (j.version || currentVersionLabel()) + ')');
+      notifyUpdate('Você já está na versão mais nova (' + formatVersionLabel(j.version || currentVersionLabel()) + ')');
     } else {
       notifyUpdate('Não foi possível verificar agora.');
     }
@@ -1254,9 +1262,9 @@ async function checkUpdates(manual) {
     }
     if (latest && isNewerVersion(latest, currentVersionLabel())) {
       showUpdateDialog(latest, apk);
-      if (manual) notifyUpdate('Nova versão disponível: ' + latest);
+      if (manual) notifyUpdate('Nova versão disponível: ' + formatVersionLabel(latest));
     } else if (manual) {
-      notifyUpdate('Você já está na versão mais nova (' + currentVersionLabel() + ')');
+      notifyUpdate('Você já está na versão mais nova (' + formatVersionLabel(currentVersionLabel()) + ')');
     }
   } catch (e) {
     if (manual) notifyUpdate('Não foi possível verificar agora.');
@@ -1304,7 +1312,7 @@ function drawUpdateDialog() {
 
   ctx.fillStyle = '#ffe27a';
   ctx.font = 'bold 19px "Courier New", monospace';
-  ctx.fillText('Nova versão: ' + updateDialog.latest, W/2, py + 106);
+  ctx.fillText('Nova versão: ' + formatVersionLabel(updateDialog.latest), W/2, py + 106);
   ctx.textAlign = 'left';
 
   // bloqueia cliques que caiam fora dos botões

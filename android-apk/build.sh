@@ -18,9 +18,34 @@ DIST="$APK/dist"
 
 VER_NAME="1.2.5"
 VER_CODE=8
-APK_NAME="abelha-skull-${VER_NAME}.apk"
 
-echo "== Abelha Skull APK v$VER_NAME =="
+# ---- modo DEV (build de teste) ----------------------------------------
+#  DEV=1          -> gera a versão "Abelha Skull DEV" (pacote próprio,
+#                    nome "Abelha Skull DEV", procura atualizações no
+#                    repositório PRIVADO de testes)
+#  DEV_N=1,2,3... -> contador da release DEV (1.2.5 DEV 1, DEV 2, ...)
+#                    vira o 4º número da versão: 1.2.5.1, 1.2.5.2 ...
+#  A build normal (sem DEV=1) continua idêntica à oficial.
+# -----------------------------------------------------------------------
+DEV="${DEV:-0}"
+DEV_N="${DEV_N:-1}"
+MANIFEST="$APK/AndroidManifest.xml"
+RES="$APK/res"
+VC="$VER_CODE"
+VN="$VER_NAME"
+APK_NAME="abelha-skull-${VER_NAME}.apk"
+if [ "$DEV" = "1" ]; then
+  DEV_VER="${VER_NAME}.${DEV_N}"          # 1.2.5.1 -> exibido como "1.2.5 DEV 1"
+  DEV_VC=$((VER_CODE * 100 + DEV_N))      # versionCode próprio (801, 802, ...)
+  APK_NAME="abelha-skull-${VER_NAME}-DEV${DEV_N}.apk"
+  RES="$APK/res-dev"                      # ícone próprio (foto enviada pelo usuário)
+  VC="$DEV_VC"
+  VN="$DEV_VER"
+  echo "== MODO DEV: Abelha Skull DEV v$DEV_VER (release ${VER_NAME} DEV ${DEV_N}) =="
+  MANIFEST="$OUT/AndroidManifest-dev.xml"   # gerado depois da limpeza de $OUT (ver abaixo)
+fi
+
+echo "== Abelha Skull APK v$VN =="
 
 # ---- 0. sincroniza o jogo pra dentro dos assets do APK ----
 echo "[0/7] Sincronizando jogo (index.html + assets)..."
@@ -29,9 +54,36 @@ mkdir -p "$APK/assets"
 cp "$PROJECT/index.html" "$APK/assets/"
 cp -r "$PROJECT/assets" "$APK/assets/assets"
 
+# modo DEV: a versão embutida no jogo e o updater acompanham a release DEV
+if [ "$DEV" = "1" ]; then
+  sed -i \
+    -e "s|const GAME_VERSION = '${VER_NAME}';|const GAME_VERSION = '${DEV_VER}';|" \
+    -e "s|https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest|https://api.github.com/repos/MoonSkulleu/abelha-skull-testes/releases/latest|" \
+    -e "s|https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest|https://github.com/MoonSkulleu/abelha-skull-testes/releases/latest|" \
+    "$APK/assets/index.html"
+fi
+
 # ---- limpa builds anteriores ----
 rm -rf "$OUT"
 mkdir -p "$OUT" "$DIST"
+
+# ---- 0b. modo DEV: gera o manifesto variante (depois da limpeza de $OUT) ----
+if [ "$DEV" = "1" ]; then
+  sed -e 's|package="com.moonskull.abelhaskull"|package="com.moonskull.abelhaskull.dev"|' \
+      -e 's|android:name=".MainActivity"|android:name="com.moonskull.abelhaskull.MainActivity"|' \
+      -e 's|com.moonskull.abelhaskull.apkprovider|com.moonskull.abelhaskull.dev.apkprovider|' \
+      -e 's|android:label="Abelha Skull"|android:label="Abelha Skull DEV"|' \
+      -e "s|android:versionName=\"${VER_NAME}\"|android:versionName=\"${DEV_VER}\"|" \
+      -e "s|android:versionCode=\"${VER_CODE}\"|android:versionCode=\"${DEV_VC}\"|" \
+      "$APK/AndroidManifest.xml" > "$MANIFEST"
+fi
+
+# ---- repositorio de releases usado pelo updater (oficial x DEV) ----
+if [ "$DEV" = "1" ]; then
+  printf 'MoonSkulleu/abelha-skull-testes' > "$APK/assets/update-repo.txt"
+else
+  printf 'Abelha-Skull-Team/abelha-skull' > "$APK/assets/update-repo.txt"
+fi
 
 # ---- 1. compila Java -> .class ----
 echo "[1/7] Compilando Java (MainActivity + ApkFileProvider)..."
@@ -52,18 +104,18 @@ echo "[2/7] Gerando classes.dex..."
 
 # ---- 3. compila recursos (ícones) ----
 echo "[3/7] Compilando ícones (todas as densidades)..."
-"$BT/aapt2" compile --dir "$APK/res" -o "$OUT/res.zip"
+"$BT/aapt2" compile --dir "$RES" -o "$OUT/res.zip"
 
 # ---- 4. link: manifesto + recursos + assets -> APK base ----
 echo "[4/7] Montando APK base (manifesto + assets do jogo)..."
 "$BT/aapt2" link \
-  --manifest "$APK/AndroidManifest.xml" \
+  --manifest "$MANIFEST" \
   -I "$AJAR" \
   -o "$OUT/base.apk" \
   --min-sdk-version 21 \
   --target-sdk-version 34 \
-  --version-code "$VER_CODE" \
-  --version-name "$VER_NAME" \
+  --version-code "$VC" \
+  --version-name "$VN" \
   -A "$APK/assets" \
   "$OUT/res.zip"
 

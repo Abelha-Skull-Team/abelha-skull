@@ -2,6 +2,7 @@ package com.moonskull.abelhaskull;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
@@ -17,12 +18,16 @@ import java.io.FileNotFoundException;
  */
 public class ApkFileProvider extends ContentProvider {
 
-    public static final String AUTHORITY = "com.moonskull.abelhaskull.apkprovider";
     public static final String APK_NAME = "update.apk";
 
+    /** Autoridade acompanha o pacote do app (oficial e DEV convivem no aparelho). */
+    public static String authority(Context ctx) {
+        return ctx.getPackageName() + ".apkprovider";
+    }
+
     /** Uri do arquivo de atualização na pasta files do app. */
-    public static Uri uriFor(File file) {
-        return Uri.parse("content://" + AUTHORITY + "/" + file.getName());
+    public static Uri uriFor(Context ctx, File file) {
+        return Uri.parse("content://" + authority(ctx) + "/" + file.getName());
     }
 
     private File apkFile() {

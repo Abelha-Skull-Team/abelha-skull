@@ -47,6 +47,9 @@
             android:authorities="com.moonskull.abelhaskull.apkprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- Repositório de releases é lido de assets/update-repo.txt
+             (gravado pelo build.sh; a build DEV usa o repo de testes). -->
     </application>
 
 </manifest>

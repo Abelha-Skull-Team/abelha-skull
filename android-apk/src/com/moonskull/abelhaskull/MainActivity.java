@@ -35,14 +35,39 @@ import java.net.URL;
  */
 public class MainActivity extends Activity {
 
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest";
-    private static final String RELEASES_PAGE =
-            "https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest";
+    private static final String DEFAULT_REPO = "Abelha-Skull-Team/abelha-skull";
 
     private WebView webView;
     private boolean installAfterSettings = false; // volta das configurações de instalação
     private String pendingLatest = null, pendingUrl = null; // aviso esperando a página carregar
+
+    /**
+     * Repositório de releases: lido de assets/update-repo.txt (gravado pelo
+     * build.sh). A build DEV escreve o repositório PRIVADO de testes ali;
+     * sem o arquivo, cai no repositório oficial.
+     */
+    private String updateRepo() {
+        try {
+            InputStream in = getAssets().open("update-repo.txt");
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] tmp = new byte[256];
+            int n;
+            while ((n = in.read(tmp)) > 0) buf.write(tmp, 0, n);
+            in.close();
+            String r = new String(buf.toByteArray(), "UTF-8").trim();
+            if (r.length() > 0) return r;
+        } catch (Exception ignored) {
+        }
+        return DEFAULT_REPO;
+    }
+
+    private String releasesApi() {
+        return "https://api.github.com/repos/" + updateRepo() + "/releases/latest";
+    }
+
+    private String releasesPage() {
+        return "https://github.com/" + updateRepo() + "/releases/latest";
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -163,7 +188,7 @@ public class MainActivity extends Activity {
 
     /** Baixa as infos da última release: [0] versão, [1] URL do APK (null se não houver). */
     private String[] fetchLatestInfo() throws Exception {
-        URL url = new URL(RELEASES_API);
+        URL url = new URL(releasesApi());
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(8000);
@@ -320,7 +345,7 @@ public class MainActivity extends Activity {
      * caso, abre a página da release no navegador.
      */
     private void startInstall(File apk) {
-        Uri uri = ApkFileProvider.uriFor(apk);
+        Uri uri = ApkFileProvider.uriFor(this, apk);
 
         // 1) intent genérico (como o Android recomenda pra APK)
         try {
@@ -358,7 +383,7 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_LONG).show();
         try {
             startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse(RELEASES_PAGE)));
+                    Uri.parse(releasesPage())));
         } catch (Exception ignored) {
         }
     }
