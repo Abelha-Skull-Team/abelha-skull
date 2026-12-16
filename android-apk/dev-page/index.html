@@ -45,6 +45,15 @@
   }
   .btn:active { transform: scale(.98); }
   .btn.pending { filter: grayscale(.7) brightness(.7); pointer-events: none; }
+  .play {
+    display: block; text-decoration: none;
+    border: 2px solid #6f5a86; border-radius: 8px;
+    color: #cbd6ff; font-size: 14px; font-weight: bold;
+    padding: 11px 12px; margin-top: 10px;
+    background: rgba(255,255,255,0.05);
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .play:hover { border-color: #ffe27a; color: #ffe27a; }
   .steps {
     text-align: left; margin-top: 18px;
     font-size: 13px; line-height: 1.75; color: #b9c4d8;
@@ -72,6 +81,7 @@
     <div class="ver">Versão disponível: <b id="ver">…</b></div>
 
     <a class="btn pending" id="dl" href="#">⬇ BAIXAR APK</a>
+    <a class="play" href="jogo/">🎮 Jogar no navegador — versão de teste</a>
 
     <ul class="steps">
       <li>Toque em <b>BAIXAR APK</b> e abra o arquivo baixado.</li>
