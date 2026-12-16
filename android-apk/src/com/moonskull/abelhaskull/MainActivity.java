@@ -42,9 +42,13 @@ public class MainActivity extends Activity {
     private String pendingLatest = null, pendingUrl = null; // aviso esperando a página carregar
 
     /**
-     * Repositório de releases: lido de assets/update-repo.txt (gravado pelo
-     * build.sh). A build DEV escreve o repositório PRIVADO de testes ali;
-     * sem o arquivo, cai no repositório oficial.
+     * Onde procurar atualizações: lido de assets/update-repo.txt (gravado pelo
+     * build.sh).
+     *  - Oficial: um repositório no formato "dono/repo" (API pública do GitHub).
+     *  - Build DEV: uma URL completa (a página de download ESCONDIDA, que não
+     *    aparece em lugar nenhum — só quem tem o link abre). Ela serve um
+     *    version.json com o mesmo formato que a API do GitHub devolve.
+     * Sem o arquivo, cai no repositório oficial.
      */
     private String updateRepo() {
         try {
@@ -62,11 +66,22 @@ public class MainActivity extends Activity {
     }
 
     private String releasesApi() {
-        return "https://api.github.com/repos/" + updateRepo() + "/releases/latest";
+        String r = updateRepo();
+        if (r.startsWith("http")) {
+            // build DEV: URL direta do version.json (com carimbo pra pular o cache)
+            return r + (r.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis();
+        }
+        return "https://api.github.com/repos/" + r + "/releases/latest";
     }
 
     private String releasesPage() {
-        return "https://github.com/" + updateRepo() + "/releases/latest";
+        String r = updateRepo();
+        if (r.startsWith("http")) {
+            // página de download = a pasta que contém o version.json
+            if (r.endsWith("version.json")) return r.substring(0, r.length() - "version.json".length());
+            return r;
+        }
+        return "https://github.com/" + r + "/releases/latest";
     }
 
     @SuppressLint("SetJavaScriptEnabled")

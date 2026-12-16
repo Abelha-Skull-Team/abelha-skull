@@ -8,3 +8,6 @@ android-apk/**/*.idsig
 # Sistema
 .DS_Store
 *.log
+
+# Endereço secreto da página de download da build DEV (NÃO commitar)
+android-apk/dev-hidden.txt

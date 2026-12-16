@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Abelha Skull — Build de teste</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px;
+    background: radial-gradient(circle at 50% 0%, #2b0b3f 0%, #140d1e 55%, #0b0710 100%);
+    font-family: "Courier New", monospace;
+    color: #fff;
+    text-align: center;
+  }
+  .box {
+    width: 100%; max-width: 460px;
+    border: 3px solid #e8c86a;
+    background: rgba(20, 12, 30, 0.96);
+    border-radius: 10px;
+    padding: 26px 22px 24px;
+    box-shadow: 0 0 40px rgba(232, 200, 106, 0.18);
+  }
+  .logo { width: 150px; max-width: 60%; border-radius: 8px; border: 2px solid #e8c86a; }
+  h1 { font-size: 30px; color: #ffe27a; margin-top: 14px; letter-spacing: 2px; }
+  h1 span { color: #ff5f7a; }
+  .sub { font-size: 13px; color: #9be8b2; margin-top: 6px; }
+  .ver {
+    margin: 16px auto; padding: 10px 12px;
+    border: 2px dashed #6f5a86; border-radius: 8px;
+    font-size: 15px; color: #cbd6ff; background: rgba(255,255,255,0.04);
+  }
+  .ver b { color: #ffe27a; font-size: 17px; }
+  .btn {
+    display: block; text-decoration: none;
+    background: linear-gradient(#7dff9b, #37c86a);
+    color: #0b2b16; font-weight: bold; font-size: 19px;
+    padding: 15px 12px; border-radius: 8px;
+    border: 2px solid #d8ffe4;
+    margin-top: 4px;
+    transition: transform .08s ease, filter .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.pending { filter: grayscale(.7) brightness(.7); pointer-events: none; }
+  .steps {
+    text-align: left; margin-top: 18px;
+    font-size: 13px; line-height: 1.75; color: #b9c4d8;
+    background: rgba(255,255,255,0.05); border-radius: 8px; padding: 12px 14px;
+  }
+  .steps li { margin-left: 18px; }
+  .steps b { color: #ffe27a; }
+  .note { font-size: 12px; color: #8f9bb3; margin-top: 14px; line-height: 1.6; }
+  .warn { color: #ff9db0; }
+  .log {
+    margin-top: 16px; text-align: left; font-size: 12.5px; color: #a9b6cf;
+    background: rgba(255,255,255,0.05); border-radius: 8px; padding: 12px 14px;
+    white-space: pre-wrap; display: none;
+  }
+  .log h2 { font-size: 13px; color: #7dff9b; margin-bottom: 8px; }
+  a.link { color: #9be8b2; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <img class="logo" src="logo.jpg" alt="Abelha Skull">
+    <h1>ABELHA SKULL <span>DEV</span></h1>
+    <p class="sub">Build de teste — ainda não é a versão oficial</p>
+
+    <div class="ver">Versão disponível: <b id="ver">…</b></div>
+
+    <a class="btn pending" id="dl" href="#">⬇ BAIXAR APK</a>
+
+    <ul class="steps">
+      <li>Toque em <b>BAIXAR APK</b> e abra o arquivo baixado.</li>
+      <li>Se o Android pedir, libere <b>“fontes desconhecidas”</b> para o navegador.</li>
+      <li>Instale e pronto — o app já <b>atualiza sozinho</b> quando sair versão nova.</li>
+    </ul>
+
+    <div class="log" id="log"><h2>O que mudou nesta versão</h2><div id="logBody"></div></div>
+
+    <p class="note">
+      Esta é uma <span class="warn">versão de teste</span> e pode ter bugs.
+      O recorde e as configurações ficam salvos no aparelho.
+      <br>Links oficiais:
+      <a class="link" href="https://abelha-skull-team.github.io/abelha-skull/">site oficial</a> ·
+      <a class="link" href="https://github.com/Abelha-Skull-Team/abelha-skull/releases">releases oficiais</a>
+    </p>
+  </div>
+
+<script>
+  // "1.2.5.2" -> "1.2.5 DEV 2"
+  function rotulo(v) {
+    var m = String(v || '').match(/^(\d+\.\d+\.\d+)\.(\d+)$/);
+    return m ? m[1] + ' DEV ' + m[2] : String(v || '');
+  }
+
+  fetch('version.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (j) {
+      var tag = String(j.tag_name || '').replace(/^v/, '');
+      document.getElementById('ver').textContent = rotulo(tag);
+
+      var assets = j.assets || [];
+      var apk = null;
+      for (var i = 0; i < assets.length; i++) {
+        if (/\.apk$/i.test(String(assets[i].name || ''))) { apk = assets[i]; break; }
+      }
+      if (!apk && assets.length) apk = assets[0];
+      if (apk && apk.browser_download_url) {
+        var dl = document.getElementById('dl');
+        dl.href = apk.browser_download_url;
+        dl.classList.remove('pending');
+        dl.textContent = '⬇ BAIXAR APK ' + rotulo(tag);
+      }
+
+      var body = String(j.body || '').trim();
+      if (body) {
+        var log = document.getElementById('log');
+        document.getElementById('logBody').textContent = body;
+        log.style.display = 'block';
+      }
+    })
+    .catch(function () {
+      document.getElementById('ver').textContent = '—';
+      document.getElementById('dl').textContent = '⚠ NÃO FOI POSSÍVEL CARREGAR';
+    });
+</script>
+</body>
+</html>

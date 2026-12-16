@@ -43,6 +43,20 @@ if [ "$DEV" = "1" ]; then
   VN="$DEV_VER"
   echo "== MODO DEV: Abelha Skull DEV v$DEV_VER (release ${VER_NAME} DEV ${DEV_N}) =="
   MANIFEST="$OUT/AndroidManifest-dev.xml"   # gerado depois da limpeza de $OUT (ver abaixo)
+
+  # Endereço da página de download ESCONDIDA (arquivo local, não versionado).
+  # É ela que serve o version.json e o APK pra quem tem o link.
+  HIDDEN_FILE="$APK/dev-hidden.txt"
+  if [ ! -f "$HIDDEN_FILE" ]; then
+    echo "ERRO: falta o arquivo $HIDDEN_FILE" >&2
+    echo "      (endereço secreto da página de download da build DEV)." >&2
+    exit 1
+  fi
+  HIDDEN="$(tr -d '[:space:]' < "$HIDDEN_FILE")"
+  case "$HIDDEN" in
+    https://*/) : ;;
+    *) echo "ERRO: $HIDDEN_FILE deve conter uma URL que comece com https:// e termine com /" >&2; exit 1 ;;
+  esac
 fi
 
 echo "== Abelha Skull APK v$VN =="
@@ -55,11 +69,12 @@ cp "$PROJECT/index.html" "$APK/assets/"
 cp -r "$PROJECT/assets" "$APK/assets/assets"
 
 # modo DEV: a versão embutida no jogo e o updater acompanham a release DEV
+# (procura na página escondida, que devolve um version.json no formato da API)
 if [ "$DEV" = "1" ]; then
   sed -i \
     -e "s|const GAME_VERSION = '${VER_NAME}';|const GAME_VERSION = '${DEV_VER}';|" \
-    -e "s|https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest|https://api.github.com/repos/MoonSkulleu/abelha-skull-testes/releases/latest|" \
-    -e "s|https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest|https://github.com/MoonSkulleu/abelha-skull-testes/releases/latest|" \
+    -e "s|https://api.github.com/repos/Abelha-Skull-Team/abelha-skull/releases/latest|${HIDDEN}version.json|" \
+    -e "s|https://github.com/Abelha-Skull-Team/abelha-skull/releases/latest|${HIDDEN}|" \
     "$APK/assets/index.html"
 fi
 
@@ -79,8 +94,10 @@ if [ "$DEV" = "1" ]; then
 fi
 
 # ---- repositorio de releases usado pelo updater (oficial x DEV) ----
+# Oficial: slug de repo (API publica do GitHub).
+# DEV: URL direta do version.json da pagina escondida.
 if [ "$DEV" = "1" ]; then
-  printf 'MoonSkulleu/abelha-skull-testes' > "$APK/assets/update-repo.txt"
+  printf '%s' "${HIDDEN}version.json" > "$APK/assets/update-repo.txt"
 else
   printf 'Abelha-Skull-Team/abelha-skull' > "$APK/assets/update-repo.txt"
 fi
